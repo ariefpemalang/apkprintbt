@@ -99,9 +99,11 @@ class SharePrintActivity : AppCompatActivity() {
                 val currentLine = lines[lineIndex]
                 if (currentLine.isBlank() || currentLine.all { it == '-' || it == '=' }) return@setOnTouchListener false
 
+                val hasColon = currentLine.contains(":")
                 val parts = currentLine.split(Regex("\\s{2,}|:\\s*"), limit = 2)
                 val label = parts.firstOrNull()?.trim().orEmpty().ifEmpty { "BARIS" }
-                val currentVal = if (parts.size > 1) parts[1].trim() else currentLine.trim()
+                val rawVal = if (parts.size > 1) parts[1].trim() else currentLine.trim()
+                val cleanVal = rawVal.removePrefix(":").trim().let { if (it == "-") "" else it }
 
                 val dialogView = layoutInflater.inflate(R.layout.dialog_edit_line, null)
                 val tvTitle = dialogView.findViewById<android.widget.TextView>(R.id.tvEditTitle)
@@ -109,7 +111,7 @@ class SharePrintActivity : AppCompatActivity() {
                 val btnDone = dialogView.findViewById<android.widget.Button>(R.id.btnEditDone)
 
                 tvTitle.text = "EDIT: $label"
-                etValue.setText(currentVal)
+                etValue.setText(cleanVal)
                 etValue.setSelection(etValue.text.length)
 
                 val dialog = AlertDialog.Builder(this)
@@ -118,9 +120,13 @@ class SharePrintActivity : AppCompatActivity() {
                 dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
                 btnDone.setOnClickListener {
-                    val newVal = etValue.text.toString().trim()
+                    val newVal = etValue.text.toString().trim().ifEmpty { "-" }
                     lines[lineIndex] = if (parts.size > 1 && label.isNotEmpty()) {
-                        ReceiptFormatter.formatTwoColumns(label, newVal)
+                        if (hasColon) {
+                            "${label.padEnd(10)}: $newVal"
+                        } else {
+                            ReceiptFormatter.formatTwoColumns(label, newVal)
+                        }
                     } else {
                         newVal
                     }
