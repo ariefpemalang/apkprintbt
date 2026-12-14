@@ -21,6 +21,7 @@ import android.text.style.AlignmentSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.apkprint.thermal.databinding.ActivitySharePrintBinding
 import com.google.mlkit.vision.common.InputImage
@@ -69,6 +70,7 @@ class SharePrintActivity : AppCompatActivity() {
         setupModeButtons()
         setupAmountWatchers()
         bindReceiptHeaderFooter()
+        setupLineClickEditor()
 
         binding.btnShareReceipt.setOnClickListener { shareReceiptText() }
         binding.btnPrintNow.setOnClickListener { printNow() }
@@ -80,6 +82,46 @@ class SharePrintActivity : AppCompatActivity() {
         super.onDestroy()
         uiScope.cancel()
         bitmapsToPrint.forEach { it.recycle() }
+    }
+
+    private fun setupLineClickEditor() {
+        binding.etAiText.isFocusable = false
+        binding.etAiText.isClickable = true
+        binding.etAiText.setOnClickListener {
+            val layout = binding.etAiText.layout ?: return@setOnClickListener
+            val offset = binding.etAiText.selectionStart.coerceAtLeast(0)
+            val lineIndex = layout.getLineForOffset(offset)
+            val lines = binding.etAiText.text.toString().lines().toMutableList()
+            if (lineIndex !in lines.indices) return@setOnClickListener
+
+            val currentLine = lines[lineIndex]
+            if (currentLine.isBlank() || currentLine.all { it == '-' || it == '=' }) return@setOnClickListener
+
+            val parts = currentLine.split(Regex("\\s{2,}|:\\s*"), limit = 2)
+            val label = parts.firstOrNull()?.trim().orEmpty().ifEmpty { "BARIS" }
+            val currentVal = if (parts.size > 1) parts[1].trim() else currentLine.trim()
+
+            val input = android.widget.EditText(this).apply {
+                setText(currentVal)
+                setSelection(text.length)
+                setPadding(40, 30, 40, 30)
+            }
+
+            AlertDialog.Builder(this)
+                .setTitle("EDIT: $label")
+                .setView(input)
+                .setPositiveButton("Selesai") { _, _ ->
+                    val newVal = input.text.toString().trim()
+                    lines[lineIndex] = if (parts.size > 1 && label.isNotEmpty()) {
+                        ReceiptFormatter.formatTwoColumns(label, newVal)
+                    } else {
+                        newVal
+                    }
+                    binding.etAiText.setText(applyTokenSpans(lines.joinToString("\n")))
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }
     }
 
     private fun bindReceiptHeaderFooter() {
