@@ -7,9 +7,12 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,38 +42,46 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val pickReceiptImageLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val intent = Intent(this, SharePrintActivity::class.java).apply {
+                action = Intent.ACTION_SEND
+                type = "image/*"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(intent)
+        }
+    }
+
+    private val pickLogoLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            contentResolver.openInputStream(uri)?.use { stream ->
+                val bmp = BitmapFactory.decodeStream(stream)
+                if (bmp != null) {
+                    PrinterPrefs.saveLogo(this, bmp)
+                    binding.ivLogoPreview.setImageBitmap(bmp)
+                    Toast.makeText(this, "Logo disimpan", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupBottomNav()
+        setupHomeTab()
+        setupPrinterTab()
+        setupSettingsTab()
+
         updateSelectedPrinterText()
-
-        binding.btnRefresh.setOnClickListener {
-            ensureBluetoothPermissionsAndLoad()
-        }
-
-        binding.btnTestPrint.setOnClickListener {
-            runTestPrint()
-        }
-
-        binding.btnPrintSettings.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_PRINT_SETTINGS))
-        }
-
-        binding.btnReceiptSettings.setOnClickListener {
-            startActivity(Intent(this, ReceiptSettingsActivity::class.java))
-        }
-
-        binding.lvDevices.setOnItemClickListener { _, _, position, _ ->
-            val device = pairedDevices.getOrNull(position) ?: return@setOnItemClickListener
-            @SuppressLint("MissingPermission")
-            val name = device.name ?: "Printer Thermal"
-            PrinterPrefs.savePrinter(this, name, device.address)
-            updateSelectedPrinterText()
-            Toast.makeText(this, "Printer dipilih: $name", Toast.LENGTH_SHORT).show()
-        }
-
         ensureBluetoothPermissionsAndLoad()
     }
 
@@ -79,13 +90,71 @@ class MainActivity : AppCompatActivity() {
         uiScope.cancel()
     }
 
+    private fun setupBottomNav() {
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            binding.tabHome.visibility = if (item.itemId == R.id.nav_home) View.VISIBLE else View.GONE
+            binding.tabPrinter.visibility = if (item.itemId == R.id.nav_printer) View.VISIBLE else View.GONE
+            binding.tabSettings.visibility = if (item.itemId == R.id.nav_settings) View.VISIBLE else View.GONE
+            true
+        }
+    }
+
+    private fun setupHomeTab() {
+        binding.cardTransfer.setOnClickListener { pickReceiptImageLauncher.launch("image/*") }
+        binding.cardToken.setOnClickListener { pickReceiptImageLauncher.launch("image/*") }
+        binding.cardTagihan.setOnClickListener { pickReceiptImageLauncher.launch("image/*") }
+        binding.btnPrintSettings.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_PRINT_SETTINGS))
+        }
+    }
+
+    private fun setupPrinterTab() {
+        binding.btnRefresh.setOnClickListener { ensureBluetoothPermissionsAndLoad() }
+        binding.btnTestPrint.setOnClickListener { runTestPrint() }
+        binding.lvDevices.setOnItemClickListener { _, _, position, _ ->
+            val device = pairedDevices.getOrNull(position) ?: return@setOnItemClickListener
+            @SuppressLint("MissingPermission")
+            val name = device.name ?: "Printer Thermal"
+            PrinterPrefs.savePrinter(this, name, device.address)
+            updateSelectedPrinterText()
+            Toast.makeText(this, "Printer dipilih: $name", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun setupSettingsTab() {
+        binding.etCompanyName.setText(PrinterPrefs.getCompanyName(this))
+        binding.etCompanyAddress.setText(PrinterPrefs.getCompanyAddress(this))
+        binding.etCompanyPhone.setText(PrinterPrefs.getCompanyPhone(this))
+        binding.etFooterText.setText(PrinterPrefs.getFooterText(this))
+        binding.ivLogoPreview.setImageBitmap(PrinterPrefs.loadLogo(this))
+
+        binding.btnPickLogo.setOnClickListener { pickLogoLauncher.launch("image/*") }
+        binding.btnClearLogo.setOnClickListener {
+            PrinterPrefs.clearLogo(this)
+            binding.ivLogoPreview.setImageBitmap(PrinterPrefs.loadLogo(this))
+            Toast.makeText(this, "Logo kembali ke default", Toast.LENGTH_SHORT).show()
+        }
+        binding.btnSaveSettings.setOnClickListener {
+            PrinterPrefs.saveReceiptSettings(
+                this,
+                binding.etCompanyName.text.toString(),
+                binding.etCompanyAddress.text.toString(),
+                binding.etCompanyPhone.text.toString(),
+                binding.etFooterText.text.toString()
+            )
+            Toast.makeText(this, "Pengaturan struk disimpan!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun updateSelectedPrinterText() {
         val name = PrinterPrefs.getPrinterName(this)
         val address = PrinterPrefs.getPrinterAddress(this)
-        binding.tvSelectedPrinter.text = if (name != null && address != null) {
-            "Printer aktif: $name ($address)"
+        if (name != null && address != null) {
+            binding.tvSelectedPrinter.text = "$name\n$address"
+            binding.tvTopStatus.text = "● $name"
         } else {
-            "Printer aktif: Belum dipilih"
+            binding.tvSelectedPrinter.text = "Belum Dipilih"
+            binding.tvTopStatus.text = "● Belum Pilih"
         }
     }
 
@@ -108,15 +177,8 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("MissingPermission")
     private fun loadPairedDevices() {
         val bluetoothManager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-        val adapter = bluetoothManager?.adapter
-        if (adapter == null) {
-            Toast.makeText(this, "Perangkat tidak mendukung Bluetooth", Toast.LENGTH_LONG).show()
-            return
-        }
-        if (!adapter.isEnabled) {
-            Toast.makeText(this, R.string.error_bluetooth_off, Toast.LENGTH_LONG).show()
-            return
-        }
+        val adapter = bluetoothManager?.adapter ?: return
+        if (!adapter.isEnabled) return
 
         pairedDevices = adapter.bondedDevices?.toList().orEmpty()
         val labels = pairedDevices.map { "${it.name ?: "Unknown"}\n${it.address}" }
@@ -150,11 +212,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 Toast.makeText(this@MainActivity, "Tes cetak berhasil!", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(
-                    this@MainActivity,
-                    "Gagal cetak: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+                Toast.makeText(this@MainActivity, "Gagal cetak: ${e.message}", Toast.LENGTH_LONG).show()
             } finally {
                 binding.btnTestPrint.isEnabled = true
             }
