@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">APK Print</string>
+    <string name="print_service_name">APK Print (Thermal 58mm)</string>
+    <string name="error_no_printer_selected">Pilih printer Bluetooth terlebih dahulu di aplikasi APK Print.</string>
+    <string name="error_bluetooth_off">Bluetooth mati. Nyalakan Bluetooth terlebih dahulu.</string>
+    <string name="error_empty_document">Dokumen cetak kosong.</string>
+    <string name="error_bluetooth_permission">Izin Bluetooth belum diberikan.</string>
+    <string name="error_print_failed">Gagal mencetak ke printer thermal.</string>
+</resources>
