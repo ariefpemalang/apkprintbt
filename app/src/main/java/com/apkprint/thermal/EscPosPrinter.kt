@@ -130,6 +130,9 @@ object EscPosPrinter {
             }
             out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
             printBitmapRaster(out, scaledLogo)
+            out.write(byteArrayOf(0x0A)) // Newline after raster image
+            out.flush()
+            Thread.sleep(200)
             if (scaledLogo !== logo) scaledLogo.recycle()
             logo.recycle()
         }
@@ -137,10 +140,11 @@ object EscPosPrinter {
         if (companyName.isNotEmpty()) {
             out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
             out.write(byteArrayOf(0x1B, 0x21, 0x38)) // Bold + Double height + Double width
-            out.write(byteArrayOf(0x1D, 0x21, 0x22)) // 3x width + 3x height
+            out.write(byteArrayOf(0x1D, 0x21, 0x11)) // 2x width + 2x height
             out.write("$companyName\n".toByteArray(Charsets.UTF_8))
             out.write(byteArrayOf(0x1D, 0x21, 0x00)) // Normal size
             out.write(byteArrayOf(0x1B, 0x21, 0x00)) // Normal style
+            out.flush()
         }
 
         if (companyAddress.isNotEmpty()) {
