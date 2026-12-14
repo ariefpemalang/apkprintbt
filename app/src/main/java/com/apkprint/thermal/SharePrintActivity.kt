@@ -84,43 +84,48 @@ class SharePrintActivity : AppCompatActivity() {
         bitmapsToPrint.forEach { it.recycle() }
     }
 
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     private fun setupLineClickEditor() {
         binding.etAiText.isFocusable = false
         binding.etAiText.isClickable = true
-        binding.etAiText.setOnClickListener {
-            val layout = binding.etAiText.layout ?: return@setOnClickListener
-            val offset = binding.etAiText.selectionStart.coerceAtLeast(0)
-            val lineIndex = layout.getLineForOffset(offset)
-            val lines = binding.etAiText.text.toString().lines().toMutableList()
-            if (lineIndex !in lines.indices) return@setOnClickListener
+        binding.etAiText.setOnTouchListener { _, event ->
+            if (event.action == android.view.MotionEvent.ACTION_UP) {
+                val layout = binding.etAiText.layout ?: return@setOnTouchListener false
+                val y = (event.y.toInt() - binding.etAiText.totalPaddingTop + binding.etAiText.scrollY).coerceAtLeast(0)
+                val lineIndex = layout.getLineForVertical(y)
+                val lines = binding.etAiText.text.toString().lines().toMutableList()
+                if (lineIndex !in lines.indices) return@setOnTouchListener false
 
-            val currentLine = lines[lineIndex]
-            if (currentLine.isBlank() || currentLine.all { it == '-' || it == '=' }) return@setOnClickListener
+                val currentLine = lines[lineIndex]
+                if (currentLine.isBlank() || currentLine.all { it == '-' || it == '=' }) return@setOnTouchListener false
 
-            val parts = currentLine.split(Regex("\\s{2,}|:\\s*"), limit = 2)
-            val label = parts.firstOrNull()?.trim().orEmpty().ifEmpty { "BARIS" }
-            val currentVal = if (parts.size > 1) parts[1].trim() else currentLine.trim()
+                val parts = currentLine.split(Regex("\\s{2,}|:\\s*"), limit = 2)
+                val label = parts.firstOrNull()?.trim().orEmpty().ifEmpty { "BARIS" }
+                val currentVal = if (parts.size > 1) parts[1].trim() else currentLine.trim()
 
-            val input = android.widget.EditText(this).apply {
-                setText(currentVal)
-                setSelection(text.length)
-                setPadding(40, 30, 40, 30)
-            }
-
-            AlertDialog.Builder(this)
-                .setTitle("EDIT: $label")
-                .setView(input)
-                .setPositiveButton("Selesai") { _, _ ->
-                    val newVal = input.text.toString().trim()
-                    lines[lineIndex] = if (parts.size > 1 && label.isNotEmpty()) {
-                        ReceiptFormatter.formatTwoColumns(label, newVal)
-                    } else {
-                        newVal
-                    }
-                    binding.etAiText.setText(applyTokenSpans(lines.joinToString("\n")))
+                val input = android.widget.EditText(this).apply {
+                    setText(currentVal)
+                    setSelection(text.length)
+                    setPadding(40, 30, 40, 30)
                 }
-                .setNegativeButton("Batal", null)
-                .show()
+
+                AlertDialog.Builder(this)
+                    .setTitle("EDIT: $label")
+                    .setView(input)
+                    .setPositiveButton("Selesai") { _, _ ->
+                        val newVal = input.text.toString().trim()
+                        lines[lineIndex] = if (parts.size > 1 && label.isNotEmpty()) {
+                            ReceiptFormatter.formatTwoColumns(label, newVal)
+                        } else {
+                            newVal
+                        }
+                        binding.etAiText.setText(applyTokenSpans(lines.joinToString("\n")))
+                    }
+                    .setNegativeButton("Batal", null)
+                    .show()
+                return@setOnTouchListener true
+            }
+            false
         }
     }
 
