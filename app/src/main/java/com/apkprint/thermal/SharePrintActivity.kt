@@ -61,6 +61,7 @@ class SharePrintActivity : AppCompatActivity() {
 
         setupModeButtons()
         setupAmountWatchers()
+        bindReceiptHeaderFooter()
 
         binding.btnShareReceipt.setOnClickListener { shareReceiptText() }
         binding.btnPrintNow.setOnClickListener { printNow() }
@@ -72,6 +73,21 @@ class SharePrintActivity : AppCompatActivity() {
         super.onDestroy()
         uiScope.cancel()
         bitmapsToPrint.forEach { it.recycle() }
+    }
+
+    private fun bindReceiptHeaderFooter() {
+        val logo = PrinterPrefs.loadLogo(this)
+        if (logo != null) {
+            binding.ivPreviewLogo.setImageBitmap(logo)
+        }
+        binding.tvPreviewTitle.text = PrinterPrefs.getCompanyName(this)
+        val addr = PrinterPrefs.getCompanyAddress(this)
+        val phone = PrinterPrefs.getCompanyPhone(this)
+        binding.tvPreviewSubtitle.text = buildString {
+            if (addr.isNotEmpty()) appendLine(addr)
+            if (phone.isNotEmpty()) append("HP: $phone")
+        }.trim()
+        binding.tvPreviewFooter.text = PrinterPrefs.getFooterText(this)
     }
 
     private fun setupModeButtons() {

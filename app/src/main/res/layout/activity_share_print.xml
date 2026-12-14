@@ -80,21 +80,72 @@
         </LinearLayout>
     </HorizontalScrollView>
 
-    <!-- Kertas Struk Preview -->
-    <EditText
-        android:id="@+id/etAiText"
+    <!-- Kertas Struk Preview (100% sama dengan hasil printer) -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
         android:layout_weight="1"
         android:background="@drawable/bg_card_rounded"
-        android:gravity="top|start"
-        android:hint="Memindai struk dengan AI..."
-        android:inputType="textMultiLine"
-        android:padding="14dp"
-        android:textColor="#0F172A"
-        android:textSize="13sp"
-        android:typeface="monospace" />
+        android:padding="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/ivPreviewLogo"
+                android:layout_width="110dp"
+                android:layout_height="70dp"
+                android:contentDescription="Logo Struk"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/tvPreviewTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:textColor="#0F172A"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:typeface="monospace" />
+
+            <TextView
+                android:id="@+id/tvPreviewSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="#334155"
+                android:textSize="12sp"
+                android:typeface="monospace" />
+
+            <EditText
+                android:id="@+id/etAiText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@android:color/transparent"
+                android:gravity="top|start"
+                android:hint="Memindai struk dengan AI..."
+                android:inputType="textMultiLine"
+                android:textColor="#0F172A"
+                android:textSize="13sp"
+                android:typeface="monospace" />
+
+            <TextView
+                android:id="@+id/tvPreviewFooter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:textColor="#334155"
+                android:textSize="12sp"
+                android:typeface="monospace" />
+        </LinearLayout>
+    </ScrollView>
 
     <!-- Edit Nominal & Biaya Admin -->
     <LinearLayout

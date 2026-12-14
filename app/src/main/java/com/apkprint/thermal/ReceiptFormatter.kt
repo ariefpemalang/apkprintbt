@@ -62,10 +62,8 @@ object ReceiptFormatter {
         }
 
         val sb = StringBuilder()
-        val company = PrinterPrefs.getCompanyName(context)
-        val address = PrinterPrefs.getCompanyAddress(context)
-        val phone = PrinterPrefs.getCompanyPhone(context)
-        val footer = PrinterPrefs.getFooterText(context)
+        val nominal = nominalOverride ?: extractMainAmount(rawJoined) ?: 0L
+        val total = nominal + adminFee
 
         fun findField(vararg keys: String): String {
             for ((k, v) in alignedLines) {
@@ -100,13 +98,6 @@ object ReceiptFormatter {
         val nama = findField("NAMA PELANGGAN", "NAMA", "PENERIMA", "ATAS NAMA")
         val periode = findField("PERIODE", "BULAN", "BLN/THN")
         val ref = findField("NO REFF", "NO REF", "REF", "SN", "REFERENSI", "ID TRANSAKSI", "RRN")
-        val nominal = nominalOverride ?: extractMainAmount(rawJoined) ?: 0L
-        val total = nominal + adminFee
-
-        // Header preview
-        if (company.isNotEmpty()) sb.appendLine(centerText(company.uppercase()))
-        if (address.isNotEmpty()) sb.appendLine(centerText(address))
-        if (phone.isNotEmpty()) sb.appendLine(centerText("HP: $phone"))
 
         when (mode) {
             1 -> { // 1. Standar
@@ -186,7 +177,6 @@ object ReceiptFormatter {
 
         sb.appendLine()
         sb.appendLine(centerText("** TRANSAKSI BERHASIL **"))
-        if (footer.isNotEmpty()) sb.appendLine(centerText(footer))
 
         return sb.toString().trim()
     }
@@ -215,8 +205,6 @@ object ReceiptFormatter {
         context: Context
     ): String {
         val sb = StringBuilder()
-        val company = PrinterPrefs.getCompanyName(context)
-        val footer = PrinterPrefs.getFooterText(context)
         val token = extractTokenNumber(rawJoined)
         val nominal = nominalOverride ?: extractMainAmount(rawJoined) ?: 0L
         val total = nominal + adminFee
@@ -255,8 +243,6 @@ object ReceiptFormatter {
         val tarif = findField("TARIF / DAYA", "TARIF/DAYA", "TRF/DY", "TARIF", "DAYA")
         val kwh = findField("JML KWH", "JML. KWH", "JUMLAH KWH", "KWH")
         val ref = findField("NO REFF", "NO REF", "NO. REF", "REF", "SN", "REFERENSI", "ID TRANSAKSI")
-
-        if (company.isNotEmpty()) sb.appendLine(centerText(company.uppercase()))
 
         when (mode) {
             1 -> { // 1. Standar
@@ -344,7 +330,6 @@ object ReceiptFormatter {
 
         sb.appendLine()
         sb.appendLine(centerText("** TRANSAKSI BERHASIL **"))
-        if (footer.isNotEmpty()) sb.appendLine(centerText(footer))
         return sb.toString().trim()
     }
 
