@@ -94,7 +94,11 @@ object ReceiptFormatter {
         }
 
         val layanan = findField("JENIS LAYANAN", "LAYANAN", "JENIS TRANSAKSI", "PEMBAYARAN KE", "PRODUK", "TUJUAN", "MERCHANT")
-        val noPel = findField("NOMER PELANGGAN", "NOMOR PELANGGAN", "NO PELANGGAN", "ID PEL", "IDPEL", "NO REK", "ID DANA", "NO HP")
+        var noPel = findField("NOMER PELANGGAN", "NOMOR PELANGGAN", "NO PELANGGAN", "ID PEL", "IDPEL", "NO REK", "NO REKENING", "NOMOR HP", "NO HP", "NO. HP", "ID DANA", "NO TELP")
+        if (noPel == "-") {
+            val phoneMatch = Regex("""\b(08\d{7,12}|(?:\+?62)8\d{7,12})\b""").find(rawJoined)
+            if (phoneMatch != null) noPel = phoneMatch.value
+        }
         val nama = findField("NAMA PELANGGAN", "NAMA", "PENERIMA", "ATAS NAMA")
         val periode = findField("PERIODE", "BULAN", "BLN/THN")
         val ref = findField("NO REFF", "NO REF", "REF", "SN", "REFERENSI", "ID TRANSAKSI", "RRN")
