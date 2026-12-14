@@ -90,10 +90,13 @@
         android:padding="14dp">
 
         <LinearLayout
+            android:id="@+id/receiptPaperLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="#FFFFFF"
             android:gravity="center_horizontal"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="12dp">
 
             <ImageView
                 android:id="@+id/ivPreviewLogo"

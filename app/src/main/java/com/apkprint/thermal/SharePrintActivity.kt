@@ -283,11 +283,29 @@ class SharePrintActivity : AppCompatActivity() {
     }
 
     private fun shareReceiptText() {
-        val text = binding.etAiText.text.toString().trim()
-        if (text.isEmpty()) return
+        val view = binding.receiptPaperLayout
+        if (view.width == 0 || view.height == 0) return
+
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(Color.WHITE)
+        view.draw(canvas)
+
+        val file = java.io.File(cacheDir, "struk_share.png")
+        file.outputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        bitmap.recycle()
+
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            this,
+            "$packageName.fileprovider",
+            file
+        )
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, text)
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(Intent.createChooser(shareIntent, "Bagikan Struk"))
     }
