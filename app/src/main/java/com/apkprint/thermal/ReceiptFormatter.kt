@@ -155,18 +155,19 @@ object ReceiptFormatter {
                 sb.appendLine()
                 sb.appendLine("-".repeat(LINE_WIDTH))
             }
-            4 -> { // 4. Ringkas
-                sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine(centerText("TAGIHAN"))
-                sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine("NO PELANGGAN: $noPel")
-                sb.appendLine("NAMA        : $nama")
-                sb.appendLine("LAYANAN     : $layanan")
-                sb.appendLine("NOMINAL     : $nominal")
-                sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
-                sb.appendLine(formatTwoColumns("TOTAL", formatRupiah(total)))
-                sb.appendLine("REF: $ref")
+            4 -> { // 4. Bank Style
+                sb.appendLine(centerText("BUKTI TRANSAKSI"))
+                sb.appendLine("$dateStr $timeStr")
+                sb.appendLine("NO REF      : $ref")
+                sb.appendLine()
+                sb.appendLine("TRANSAKSI   : TRANSFER BANK")
+                sb.appendLine("BANK TUJUAN : $layanan")
+                sb.appendLine("NO REKENING : $noPel")
+                sb.appendLine("PENERIMA    : $nama")
+                sb.appendLine("JUMLAH      : ${formatRupiah(nominal).uppercase()}")
+                sb.appendLine("BIAYA ADMIN : ${formatRupiah(adminFee).uppercase()}")
+                sb.appendLine("TOTAL       : ${formatRupiah(total).uppercase()}")
+                sb.appendLine("STATUS      : SUKSES")
             }
             else -> { // 5. Minimalis
                 sb.appendLine(centerText("TAGIHAN"))

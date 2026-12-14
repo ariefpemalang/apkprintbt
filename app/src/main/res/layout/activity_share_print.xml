@@ -67,7 +67,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="6dp"
-                android:text="4. Ringkas"
+                android:text="4. Bank Style"
                 android:textSize="12sp" />
 
             <Button
