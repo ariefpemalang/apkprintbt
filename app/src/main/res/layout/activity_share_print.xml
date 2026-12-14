@@ -2,13 +2,15 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#F8FAFC"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="14dp">
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Preview Cetak Struk (58mm)"
+        android:text="Preview Struk (58mm)"
+        android:textColor="#1E293B"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -16,9 +18,113 @@
         android:id="@+id/tvPrinterStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textSize="14sp" />
+        android:layout_marginTop="2dp"
+        android:textColor="#64748B"
+        android:textSize="12sp" />
 
+    <!-- 5 Pilihan Mode Tampilan -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnMode1"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:text="1. Standar"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnMode2"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:text="2. Detail PPOB"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnMode3"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:text="3. Rincian Lengkap"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnMode4"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:text="4. Ringkas"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnMode5"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:text="5. Minimalis"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Kertas Struk Preview -->
+    <EditText
+        android:id="@+id/etAiText"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_card_rounded"
+        android:gravity="top|start"
+        android:hint="Memindai struk dengan AI..."
+        android:inputType="textMultiLine"
+        android:padding="14dp"
+        android:textColor="#0F172A"
+        android:textSize="13sp"
+        android:typeface="monospace" />
+
+    <!-- Edit Nominal & Biaya Admin -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etNominal"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:hint="Nominal (edit)"
+            android:inputType="number"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/etAdminFee"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:hint="Biaya Admin"
+            android:inputType="number"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- Bottom Bar: BAGIKAN & PRINT -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -26,66 +132,26 @@
         android:orientation="horizontal">
 
         <Button
-            android:id="@+id/btnScanAi"
+            android:id="@+id/btnShareReceipt"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:text="Scan AI (Teks Tajam)" />
+            android:backgroundTint="#10B981"
+            android:text="BAGIKAN"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
 
         <Button
-            android:id="@+id/btnModeImage"
+            android:id="@+id/btnPrintNow"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:text="Mode Gambar" />
+            android:backgroundTint="#F59E0B"
+            android:text="PRINT"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
     </LinearLayout>
-
-    <ScrollView
-        android:id="@+id/svImagePreview"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="10dp"
-        android:layout_weight="1"
-        android:background="#F2F2F2">
-
-        <ImageView
-            android:id="@+id/ivPreview"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:contentDescription="Preview struk"
-            android:padding="8dp"
-            android:scaleType="fitCenter" />
-    </ScrollView>
-
-    <EditText
-        android:id="@+id/etAiText"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="10dp"
-        android:layout_weight="1"
-        android:background="#FAFAFA"
-        android:gravity="top|start"
-        android:inputType="textMultiLine"
-        android:padding="12dp"
-        android:textSize="14sp"
-        android:typeface="monospace"
-        android:visibility="gone" />
-
-    <EditText
-        android:id="@+id/etAdminFee"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:hint="Biaya Admin (opsional, contoh: 2500)"
-        android:inputType="number" />
-
-    <Button
-        android:id="@+id/btnPrintNow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Cetak Sekarang ke Printer Thermal" />
 
 </LinearLayout>

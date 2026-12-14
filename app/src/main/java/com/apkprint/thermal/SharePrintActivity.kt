@@ -11,7 +11,8 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.view.View
+import android.text.Editable
+import android.text.TextWatcher
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.apkprint.thermal.databinding.ActivitySharePrintBinding
@@ -26,16 +27,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Receives shared images or PDFs (e.g. from SeaBank, GoPay, ShopeePay, DANA),
- * optionally scans them with on-device ML Kit AI for crisp thermal text printing,
- * and prints to the configured 58mm Bluetooth thermal printer.
+ * Receives shared or picked receipt images/PDFs, automatically scans them with
+ * on-device ML Kit AI, offers 5 receipt layout modes, editable Nominal & Biaya Admin,
+ * and Share + Print actions.
  */
 class SharePrintActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySharePrintBinding
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var bitmapsToPrint: List<Bitmap> = emptyList()
-    private var isAiTextMode = false
+    private var alignedLines: List<Pair<String, String?>> = emptyList()
+    private var currentMode: Int = 1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,7 +49,7 @@ class SharePrintActivity : AppCompatActivity() {
         binding.tvPrinterStatus.text = if (printerName != null && printerAddress != null) {
             "Printer: $printerName ($printerAddress)"
         } else {
-            "Printer belum dipilih! Buka APK Print untuk memilih printer."
+            "Printer belum dipilih! Buka tab Printer untuk memilih."
         }
 
         val sharedUri = getSharedUri(intent)
@@ -57,27 +59,58 @@ class SharePrintActivity : AppCompatActivity() {
             return
         }
 
-        loadPreview(sharedUri, intent.type)
+        setupModeButtons()
+        setupAmountWatchers()
 
-        binding.btnScanAi.setOnClickListener {
-            runAiScan()
-        }
+        binding.btnShareReceipt.setOnClickListener { shareReceiptText() }
+        binding.btnPrintNow.setOnClickListener { printNow() }
 
-        binding.btnModeImage.setOnClickListener {
-            isAiTextMode = false
-            binding.svImagePreview.visibility = View.VISIBLE
-            binding.etAiText.visibility = View.GONE
-        }
-
-        binding.btnPrintNow.setOnClickListener {
-            printNow()
-        }
+        loadAndAutoScan(sharedUri, intent.type)
     }
 
     override fun onDestroy() {
         super.onDestroy()
         uiScope.cancel()
         bitmapsToPrint.forEach { it.recycle() }
+    }
+
+    private fun setupModeButtons() {
+        binding.btnMode1.setOnClickListener { selectMode(1) }
+        binding.btnMode2.setOnClickListener { selectMode(2) }
+        binding.btnMode3.setOnClickListener { selectMode(3) }
+        binding.btnMode4.setOnClickListener { selectMode(4) }
+        binding.btnMode5.setOnClickListener { selectMode(5) }
+    }
+
+    private fun selectMode(mode: Int) {
+        currentMode = mode
+        refreshPreview()
+    }
+
+    private fun setupAmountWatchers() {
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                refreshPreview()
+            }
+        }
+        binding.etNominal.addTextChangedListener(watcher)
+        binding.etAdminFee.addTextChangedListener(watcher)
+    }
+
+    private fun refreshPreview() {
+        if (alignedLines.isEmpty()) return
+        val nominalOverride = binding.etNominal.text.toString().trim().toLongOrNull()
+        val adminFee = binding.etAdminFee.text.toString().trim().toLongOrNull() ?: 0L
+        val formatted = ReceiptFormatter.formatByMode(
+            currentMode,
+            alignedLines,
+            nominalOverride,
+            adminFee,
+            this
+        )
+        binding.etAiText.setText(formatted)
     }
 
     private fun getSharedUri(intent: Intent): Uri? {
@@ -89,7 +122,7 @@ class SharePrintActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadPreview(uri: Uri, mimeType: String?) {
+    private fun loadAndAutoScan(uri: Uri, mimeType: String?) {
         uiScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 try {
@@ -113,33 +146,30 @@ class SharePrintActivity : AppCompatActivity() {
             }
 
             bitmapsToPrint = loaded
-            binding.ivPreview.setImageBitmap(loaded.first())
+            runAiScan(loaded.first())
         }
     }
 
-    private fun runAiScan() {
-        val firstBitmap = bitmapsToPrint.firstOrNull() ?: return
-        binding.btnScanAi.isEnabled = false
-        Toast.makeText(this, "Memindai struk dengan AI...", Toast.LENGTH_SHORT).show()
-
+    private fun runAiScan(bitmap: Bitmap) {
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val image = InputImage.fromBitmap(firstBitmap, 0)
+        val image = InputImage.fromBitmap(bitmap, 0)
         recognizer.process(image)
             .addOnSuccessListener { visionText ->
-                val formatted = ReceiptFormatter.formatVisionText(visionText)
-                if (formatted.isEmpty()) {
-                    Toast.makeText(this, "Teks tidak terdeteksi, gunakan Mode Gambar", Toast.LENGTH_LONG).show()
+                alignedLines = ReceiptFormatter.extractAlignedLines(visionText)
+                if (alignedLines.isEmpty()) {
+                    binding.etAiText.setText("Teks tidak terdeteksi. Silakan ketik manual atau tekan PRINT untuk cetak gambar.")
                 } else {
-                    isAiTextMode = true
-                    binding.svImagePreview.visibility = View.GONE
-                    binding.etAiText.visibility = View.VISIBLE
-                    binding.etAiText.setText(formatted)
+                    val detectedNominal = ReceiptFormatter.extractMainAmount(
+                        alignedLines.joinToString("\n") { (k, v) -> if (v != null) "$k $v" else k }
+                    )
+                    if (detectedNominal != null && binding.etNominal.text.isNullOrBlank()) {
+                        binding.etNominal.setText(detectedNominal.toString())
+                    }
+                    refreshPreview()
                 }
-                binding.btnScanAi.isEnabled = true
             }
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Scan AI gagal: ${e.message}", Toast.LENGTH_LONG).show()
-                binding.btnScanAi.isEnabled = true
             }
     }
 
@@ -164,13 +194,22 @@ class SharePrintActivity : AppCompatActivity() {
         return result
     }
 
+    private fun shareReceiptText() {
+        val text = binding.etAiText.text.toString().trim()
+        if (text.isEmpty()) return
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(shareIntent, "Bagikan Struk"))
+    }
+
     private fun printNow() {
         val address = PrinterPrefs.getPrinterAddress(this)
         if (address.isNullOrBlank()) {
             Toast.makeText(this, R.string.error_no_printer_selected, Toast.LENGTH_LONG).show()
             return
         }
-        if (bitmapsToPrint.isEmpty()) return
 
         val bluetoothManager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
         val adapter = bluetoothManager?.adapter
@@ -179,16 +218,14 @@ class SharePrintActivity : AppCompatActivity() {
             return
         }
 
-        val adminFee = binding.etAdminFee.text.toString().trim().toLongOrNull() ?: 0L
-        val rawText = binding.etAiText.text.toString()
-        val textToPrint = ReceiptFormatter.appendAdminFee(rawText, adminFee)
+        val textToPrint = binding.etAiText.text.toString().trim()
         binding.btnPrintNow.isEnabled = false
         uiScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    if (isAiTextMode && textToPrint.isNotBlank()) {
+                    if (textToPrint.isNotEmpty() && alignedLines.isNotEmpty()) {
                         EscPosPrinter.printTextReceipt(adapter, address, textToPrint, this@SharePrintActivity)
-                    } else {
+                    } else if (bitmapsToPrint.isNotEmpty()) {
                         EscPosPrinter.printBitmaps(adapter, address, bitmapsToPrint, this@SharePrintActivity)
                     }
                 }

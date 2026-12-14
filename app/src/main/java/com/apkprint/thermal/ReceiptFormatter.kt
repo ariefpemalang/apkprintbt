@@ -1,5 +1,6 @@
 package com.apkprint.thermal
 
+import android.content.Context
 import com.google.mlkit.vision.text.Text
 import java.text.NumberFormat
 import java.util.Locale
@@ -7,19 +8,18 @@ import kotlin.math.abs
 
 /**
  * Formats ML Kit Vision Text into neat 32-column 58mm thermal receipt rows
- * by pairing left-column labels with right-column values using Y-coordinates.
+ * with 5 selectable display modes and editable nominal + admin fee.
  */
 object ReceiptFormatter {
 
     private const val LINE_WIDTH = 32
 
-    fun formatVisionText(visionText: Text): String {
+    fun extractAlignedLines(visionText: Text): List<Pair<String, String?>> {
         val allLines = visionText.textBlocks.flatMap { it.lines }
             .filter { it.boundingBox != null && it.text.isNotBlank() }
 
-        if (allLines.isEmpty()) return ""
+        if (allLines.isEmpty()) return emptyList()
 
-        // Sort top-to-bottom
         val sorted = allLines.sortedBy { it.boundingBox!!.centerY() }
         val rows = mutableListOf<MutableList<Text.Line>>()
 
@@ -37,18 +37,110 @@ object ReceiptFormatter {
             }
         }
 
-        val sb = StringBuilder()
-        for (row in rows) {
+        return rows.map { row ->
             row.sortBy { it.boundingBox!!.left }
             if (row.size == 1) {
-                sb.appendLine(cleanAscii(row[0].text))
+                cleanAscii(row[0].text) to null
             } else {
                 val left = cleanAscii(row.first().text)
                 val right = cleanAscii(row.drop(1).joinToString(" ") { it.text })
+                left to right
+            }
+        }
+    }
+
+    fun formatByMode(
+        mode: Int,
+        alignedLines: List<Pair<String, String?>>,
+        nominalOverride: Long?,
+        adminFee: Long,
+        context: Context
+    ): String {
+        val sb = StringBuilder()
+        val company = PrinterPrefs.getCompanyName(context)
+        val address = PrinterPrefs.getCompanyAddress(context)
+        val phone = PrinterPrefs.getCompanyPhone(context)
+        val footer = PrinterPrefs.getFooterText(context)
+
+        // Header preview
+        if (company.isNotEmpty()) sb.appendLine(centerText(company.uppercase()))
+        if (address.isNotEmpty()) sb.appendLine(centerText(address))
+        if (phone.isNotEmpty()) sb.appendLine(centerText("HP: $phone"))
+
+        when (mode) {
+            1 -> { // 1. Standar
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("STRUK PEMBAYARAN"))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                appendLines(sb, alignedLines, skipEmpty = true)
+            }
+            2 -> { // 2. Detail PPOB
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("STRUK LUNAS PPOB"))
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                appendLines(sb, alignedLines, skipEmpty = true)
+            }
+            3 -> { // 3. Rincian Lengkap
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("RINCIAN TRANSAKSI LENGKAP"))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                appendLines(sb, alignedLines, skipEmpty = false)
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("SIMPAN STRUK SEBAGAI BUKTI"))
+            }
+            4 -> { // 4. Ringkas
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("TAGIHAN RINGKAS"))
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                appendLines(sb, alignedLines.take(8), skipEmpty = true)
+            }
+            else -> { // 5. Minimalis
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                val important = alignedLines.filter { (k, v) ->
+                    v != null || k.contains("Rp", ignoreCase = true) || k.contains("Berhasil", ignoreCase = true)
+                }
+                appendLines(sb, important.ifEmpty { alignedLines.take(6) }, skipEmpty = true)
+            }
+        }
+
+        // Nominal, Admin, Total
+        val nominal = nominalOverride ?: extractMainAmount(
+            alignedLines.joinToString("\n") { (k, v) -> if (v != null) "$k $v" else k }
+        )
+        if (nominal != null || adminFee > 0L) {
+            sb.appendLine("-".repeat(LINE_WIDTH))
+            if (nominal != null) {
+                sb.appendLine(formatTwoColumns("NOMINAL", formatRupiah(nominal)))
+            }
+            if (adminFee > 0L) {
+                sb.appendLine(formatTwoColumns("BIAYA ADMIN", formatRupiah(adminFee)))
+            }
+            if (nominal != null) {
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TOTAL BAYAR", formatRupiah(nominal + adminFee)))
+            }
+        }
+
+        sb.appendLine("-".repeat(LINE_WIDTH))
+        sb.appendLine(centerText("** TRANSAKSI BERHASIL **"))
+        if (footer.isNotEmpty()) sb.appendLine(centerText(footer))
+
+        return sb.toString().trim()
+    }
+
+    private fun appendLines(
+        sb: StringBuilder,
+        lines: List<Pair<String, String?>>,
+        skipEmpty: Boolean
+    ) {
+        for ((left, right) in lines) {
+            if (skipEmpty && left.isBlank() && right.isNullOrBlank()) continue
+            if (right == null) {
+                sb.appendLine(left)
+            } else {
                 sb.appendLine(formatTwoColumns(left, right))
             }
         }
-        return sb.toString().trim()
     }
 
     fun formatTwoColumns(left: String, right: String): String {
@@ -60,20 +152,13 @@ object ReceiptFormatter {
         }
     }
 
-    fun appendAdminFee(receiptText: String, adminFee: Long): String {
-        if (adminFee <= 0L) return receiptText
-        val nominal = extractMainAmount(receiptText)
-        val sb = StringBuilder(receiptText.trimEnd())
-        sb.appendLine()
-        sb.appendLine("-".repeat(LINE_WIDTH))
-        sb.appendLine(formatTwoColumns("Biaya Admin", formatRupiah(adminFee)))
-        if (nominal != null) {
-            sb.appendLine(formatTwoColumns("TOTAL BAYAR", formatRupiah(nominal + adminFee)))
-        }
-        return sb.toString()
+    private fun centerText(text: String): String {
+        val trimmed = text.take(LINE_WIDTH)
+        val pad = ((LINE_WIDTH - trimmed.length) / 2).coerceAtLeast(0)
+        return " ".repeat(pad) + trimmed
     }
 
-    private fun extractMainAmount(text: String): Long? {
+    fun extractMainAmount(text: String): Long? {
         val regex = Regex("""Rp\s*([0-9][0-9.,]*)""", RegexOption.IGNORE_CASE)
         val match = regex.find(text) ?: return null
         val digits = match.groupValues[1].replace(".", "").replace(",", "")
@@ -82,7 +167,7 @@ object ReceiptFormatter {
 
     fun formatRupiah(amount: Long): String {
         val nf = NumberFormat.getInstance(Locale("id", "ID"))
-        return "Rp${nf.format(amount)}"
+        return "Rp ${nf.format(amount)}"
     }
 
     private fun cleanAscii(input: String): String {
