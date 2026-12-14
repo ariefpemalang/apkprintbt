@@ -3,6 +3,7 @@ package com.apkprint.thermal
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothSocket
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import java.io.OutputStream
@@ -21,7 +22,8 @@ object EscPosPrinter {
     fun printBitmaps(
         adapter: BluetoothAdapter,
         macAddress: String,
-        bitmaps: List<Bitmap>
+        bitmaps: List<Bitmap>,
+        context: Context? = null
     ) {
         val device = adapter.getRemoteDevice(macAddress)
         var socket: BluetoothSocket? = null
@@ -35,8 +37,16 @@ object EscPosPrinter {
             // ESC @ (Initialize printer)
             out.write(byteArrayOf(0x1B, 0x40))
 
+            if (context != null) {
+                printHeader(out, context)
+            }
+
             for (bitmap in bitmaps) {
                 printBitmapRaster(out, bitmap)
+            }
+
+            if (context != null) {
+                printFooter(out, context)
             }
 
             // Feed 4 lines and cut/advance
@@ -48,6 +58,50 @@ object EscPosPrinter {
                 socket?.close()
             } catch (_: Exception) {
             }
+        }
+    }
+
+    private fun printHeader(out: OutputStream, context: Context) {
+        val logo = PrinterPrefs.loadLogo(context)
+        val companyName = PrinterPrefs.getCompanyName(context)
+        val companyAddress = PrinterPrefs.getCompanyAddress(context)
+
+        if (logo != null) {
+            val maxLogoW = 240
+            val scaledLogo = if (logo.width > maxLogoW) {
+                val h = (logo.height.toFloat() * maxLogoW / logo.width).toInt().coerceAtLeast(1)
+                Bitmap.createScaledBitmap(logo, maxLogoW, h, true)
+            } else {
+                logo
+            }
+            out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
+            printBitmapRaster(out, scaledLogo)
+            if (scaledLogo !== logo) scaledLogo.recycle()
+            logo.recycle()
+        }
+
+        if (companyName.isNotEmpty()) {
+            out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
+            out.write(byteArrayOf(0x1B, 0x45, 0x01)) // Bold on
+            out.write("$companyName\n".toByteArray(Charsets.UTF_8))
+            out.write(byteArrayOf(0x1B, 0x45, 0x00)) // Bold off
+        }
+
+        if (companyAddress.isNotEmpty()) {
+            out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
+            out.write("$companyAddress\n".toByteArray(Charsets.UTF_8))
+        }
+
+        if (logo != null || companyName.isNotEmpty() || companyAddress.isNotEmpty()) {
+            out.write("--------------------------------\n".toByteArray(Charsets.UTF_8))
+        }
+    }
+
+    private fun printFooter(out: OutputStream, context: Context) {
+        val footer = PrinterPrefs.getFooterText(context)
+        if (footer.isNotEmpty()) {
+            out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
+            out.write("\n$footer\n".toByteArray(Charsets.UTF_8))
         }
     }
 

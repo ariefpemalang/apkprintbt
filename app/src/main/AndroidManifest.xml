@@ -36,6 +36,11 @@
         </activity>
 
         <activity
+            android:name=".ReceiptSettingsActivity"
+            android:exported="false"
+            android:label="Pengaturan Struk" />
+
+        <activity
             android:name=".SharePrintActivity"
             android:exported="true"
             android:label="Cetak ke APK Print">

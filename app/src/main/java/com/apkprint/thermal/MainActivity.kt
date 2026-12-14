@@ -58,6 +58,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_PRINT_SETTINGS))
         }
 
+        binding.btnReceiptSettings.setOnClickListener {
+            startActivity(Intent(this, ReceiptSettingsActivity::class.java))
+        }
+
         binding.lvDevices.setOnItemClickListener { _, _, position, _ ->
             val device = pairedDevices.getOrNull(position) ?: return@setOnItemClickListener
             @SuppressLint("MissingPermission")

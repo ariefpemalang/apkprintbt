@@ -141,7 +141,7 @@ class SharePrintActivity : AppCompatActivity() {
         uiScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    EscPosPrinter.printBitmaps(adapter, address, bitmapsToPrint)
+                    EscPosPrinter.printBitmaps(adapter, address, bitmapsToPrint, this@SharePrintActivity)
                 }
                 Toast.makeText(this@SharePrintActivity, "Struk berhasil dicetak!", Toast.LENGTH_SHORT).show()
                 finish()

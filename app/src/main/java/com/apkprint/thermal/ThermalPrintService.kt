@@ -72,7 +72,7 @@ class ThermalPrintService : PrintService() {
                     return@launch
                 }
                 try {
-                    EscPosPrinter.printBitmaps(adapter, address, bitmaps)
+                    EscPosPrinter.printBitmaps(adapter, address, bitmaps, this@ThermalPrintService)
                     printJob.complete()
                 } finally {
                     bitmaps.forEach { it.recycle() }
