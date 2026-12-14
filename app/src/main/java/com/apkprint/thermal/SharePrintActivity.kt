@@ -149,6 +149,22 @@ class SharePrintActivity : AppCompatActivity() {
         binding.tvPreviewFooter.text = PrinterPrefs.getFooterText(this)
     }
 
+    private fun updateModeButtonLabels(isTokenPln: Boolean) {
+        if (isTokenPln) {
+            binding.btnMode1.text = "1. Standar"
+            binding.btnMode2.text = "2. Struk PPOB"
+            binding.btnMode3.text = "3. Rincian Lengkap"
+            binding.btnMode4.text = "4. Token Besar"
+            binding.btnMode5.text = "5. Minimalis"
+        } else {
+            binding.btnMode1.text = "1. Standard"
+            binding.btnMode2.text = "2. Minimalis"
+            binding.btnMode3.text = "3. Modern"
+            binding.btnMode4.text = "4. Bank Style"
+            binding.btnMode5.text = "5. Compact"
+        }
+    }
+
     private fun setupModeButtons() {
         binding.btnMode1.setOnClickListener { selectMode(1) }
         binding.btnMode2.setOnClickListener { selectMode(2) }
@@ -247,9 +263,13 @@ class SharePrintActivity : AppCompatActivity() {
                 if (alignedLines.isEmpty()) {
                     binding.etAiText.setText("Teks tidak terdeteksi. Silakan ketik manual atau tekan PRINT untuk cetak gambar.")
                 } else {
-                    val detectedNominal = ReceiptFormatter.extractMainAmount(
-                        alignedLines.joinToString("\n") { (k, v) -> if (v != null) "$k $v" else k }
-                    )
+                    val rawJoined = alignedLines.joinToString("\n") { (k, v) -> if (v != null) "$k $v" else k }
+                    val isToken = rawJoined.uppercase().let {
+                        it.contains("TOKEN") || it.contains("STROOM") || it.contains("PLN") ||
+                            Regex("""\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b""").containsMatchIn(rawJoined)
+                    }
+                    updateModeButtonLabels(isToken)
+                    val detectedNominal = ReceiptFormatter.extractMainAmount(rawJoined)
                     if (detectedNominal != null && binding.etNominal.text.isNullOrBlank()) {
                         binding.etNominal.setText(detectedNominal.toString())
                     }
