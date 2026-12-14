@@ -124,21 +124,18 @@ object ReceiptFormatter {
                 sb.appendLine()
                 sb.appendLine("-".repeat(LINE_WIDTH))
             }
-            2 -> { // 2. Detail PPOB
+            2 -> { // 2. Minimalis
+                sb.appendLine(centerText("$dateStr $timeStr"))
+                sb.appendLine()
+                sb.appendLine("PENERIMA:")
+                sb.appendLine(nama)
+                sb.appendLine()
+                sb.appendLine(formatTwoColumns("NOMINAL", formatRupiah(nominal).uppercase()))
+                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee).uppercase()))
                 sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine(centerText("STRUK LUNAS"))
+                sb.appendLine(formatTwoColumns("TOTAL", formatRupiah(total).uppercase()))
+                sb.appendLine()
                 sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine("JENIS LAYANAN  : $layanan")
-                sb.appendLine("NOMOR PELANGGAN: $noPel")
-                sb.appendLine("NAMA PELANGGAN : $nama")
-                sb.appendLine("PERIODE        : $periode")
-                sb.appendLine("NOMINAL        : $nominal")
-                sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine(formatTwoColumns("TAGIHAN", formatRupiah(nominal)))
-                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
-                sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine(formatTwoColumns("TOTAL", formatRupiah(total)))
-                sb.appendLine("SN: $ref")
             }
             3 -> { // 3. Rincian Lengkap
                 sb.appendLine("=".repeat(LINE_WIDTH))
