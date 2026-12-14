@@ -103,26 +103,31 @@ class SharePrintActivity : AppCompatActivity() {
                 val label = parts.firstOrNull()?.trim().orEmpty().ifEmpty { "BARIS" }
                 val currentVal = if (parts.size > 1) parts[1].trim() else currentLine.trim()
 
-                val input = android.widget.EditText(this).apply {
-                    setText(currentVal)
-                    setSelection(text.length)
-                    setPadding(40, 30, 40, 30)
-                }
+                val dialogView = layoutInflater.inflate(R.layout.dialog_edit_line, null)
+                val tvTitle = dialogView.findViewById<android.widget.TextView>(R.id.tvEditTitle)
+                val etValue = dialogView.findViewById<android.widget.EditText>(R.id.etEditValue)
+                val btnDone = dialogView.findViewById<android.widget.Button>(R.id.btnEditDone)
 
-                AlertDialog.Builder(this)
-                    .setTitle("EDIT: $label")
-                    .setView(input)
-                    .setPositiveButton("Selesai") { _, _ ->
-                        val newVal = input.text.toString().trim()
-                        lines[lineIndex] = if (parts.size > 1 && label.isNotEmpty()) {
-                            ReceiptFormatter.formatTwoColumns(label, newVal)
-                        } else {
-                            newVal
-                        }
-                        binding.etAiText.setText(applyTokenSpans(lines.joinToString("\n")))
+                tvTitle.text = "EDIT: $label"
+                etValue.setText(currentVal)
+                etValue.setSelection(etValue.text.length)
+
+                val dialog = AlertDialog.Builder(this)
+                    .setView(dialogView)
+                    .create()
+                dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+                btnDone.setOnClickListener {
+                    val newVal = etValue.text.toString().trim()
+                    lines[lineIndex] = if (parts.size > 1 && label.isNotEmpty()) {
+                        ReceiptFormatter.formatTwoColumns(label, newVal)
+                    } else {
+                        newVal
                     }
-                    .setNegativeButton("Batal", null)
-                    .show()
+                    binding.etAiText.setText(applyTokenSpans(lines.joinToString("\n")))
+                    dialog.dismiss()
+                }
+                dialog.show()
                 return@setOnTouchListener true
             }
             false
