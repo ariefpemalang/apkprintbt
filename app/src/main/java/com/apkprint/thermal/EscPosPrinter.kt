@@ -84,8 +84,20 @@ object EscPosPrinter {
             }
 
             out.write(byteArrayOf(0x1B, 0x61, 0x00)) // Left align
-            out.write(bodyText.toByteArray(Charsets.UTF_8))
-            out.write("\n".toByteArray(Charsets.UTF_8))
+            val tokenLineRegex = Regex("""^\s*\d{4}(\s+\d{4}){1,2}\s*$""")
+            for (line in bodyText.lines()) {
+                if (tokenLineRegex.matches(line)) {
+                    out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
+                    out.write(byteArrayOf(0x1B, 0x21, 0x38)) // Bold + Double height + Double width
+                    out.write(byteArrayOf(0x1D, 0x21, 0x11)) // 2x width & height
+                    out.write("${line.trim()}\n".toByteArray(Charsets.UTF_8))
+                    out.write(byteArrayOf(0x1D, 0x21, 0x00)) // Reset size
+                    out.write(byteArrayOf(0x1B, 0x21, 0x00)) // Reset style
+                    out.write(byteArrayOf(0x1B, 0x61, 0x00)) // Left align
+                } else {
+                    out.write("$line\n".toByteArray(Charsets.UTF_8))
+                }
+            }
 
             if (context != null) {
                 printFooter(out, context)
@@ -124,11 +136,11 @@ object EscPosPrinter {
 
         if (companyName.isNotEmpty()) {
             out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
-            out.write(byteArrayOf(0x1D, 0x21, 0x11)) // Double width + double height
-            out.write(byteArrayOf(0x1B, 0x45, 0x01)) // Bold on
+            out.write(byteArrayOf(0x1B, 0x21, 0x38)) // Bold + Double height + Double width
+            out.write(byteArrayOf(0x1D, 0x21, 0x22)) // 3x width + 3x height
             out.write("$companyName\n".toByteArray(Charsets.UTF_8))
-            out.write(byteArrayOf(0x1B, 0x45, 0x00)) // Bold off
             out.write(byteArrayOf(0x1D, 0x21, 0x00)) // Normal size
+            out.write(byteArrayOf(0x1B, 0x21, 0x00)) // Normal style
         }
 
         if (companyAddress.isNotEmpty()) {
