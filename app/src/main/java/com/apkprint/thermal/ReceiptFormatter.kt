@@ -93,13 +93,22 @@ object ReceiptFormatter {
             return "-"
         }
 
-        val layanan = findField("JENIS LAYANAN", "LAYANAN", "JENIS TRANSAKSI", "PEMBAYARAN KE", "PRODUK", "TUJUAN", "MERCHANT")
+        var layanan = findField("JENIS LAYANAN", "LAYANAN", "JENIS TRANSAKSI", "PEMBAYARAN KE", "PRODUK", "TUJUAN", "MERCHANT")
         var noPel = findField("AKUN DANA", "NO REKENING", "NO REK", "NOMER PELANGGAN", "NOMOR PELANGGAN", "NO PELANGGAN", "ID PEL", "IDPEL", "NOMOR HP", "NO HP", "NO. HP", "NO TELP")
         if (noPel == "-") {
             val phoneMatch = Regex("""\b(08\d{7,12}|(?:\+?62)8\d{7,12})\b""").find(rawJoined)
             if (phoneMatch != null) noPel = phoneMatch.value
         }
-        val nama = findField("NAMA PELANGGAN", "NAMA", "PENERIMA", "ATAS NAMA")
+        var nama = findField("NAMA PELANGGAN", "NAMA", "PENERIMA", "ATAS NAMA")
+        if (nama == "-") {
+            val gopayNama = Regex("""Ditransfer\s+ke\s+(.+)""", RegexOption.IGNORE_CASE).find(rawJoined)
+            if (gopayNama != null) nama = gopayNama.groupValues[1].trim()
+        }
+        val bankAcctMatch = Regex("""(?:Tabungan\s+by|Ke\s+Bank)\s+([A-Za-z0-9\s]+?)\s+(\d{8,20})""", RegexOption.IGNORE_CASE).find(rawJoined)
+        if (bankAcctMatch != null) {
+            if (layanan == "-") layanan = bankAcctMatch.groupValues[1].trim()
+            if (noPel == "-") noPel = bankAcctMatch.groupValues[2].trim()
+        }
         val periode = findField("PERIODE", "BULAN", "BLN/THN")
         val ref = findField("NO REFF", "NO REF", "REF", "SN", "REFERENSI", "ID TRANSAKSI", "RRN")
 
