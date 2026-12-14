@@ -181,6 +181,22 @@ class SharePrintActivity : AppCompatActivity() {
 
     private fun selectMode(mode: Int) {
         currentMode = mode
+        val buttons = listOf(
+            binding.btnMode1,
+            binding.btnMode2,
+            binding.btnMode3,
+            binding.btnMode4,
+            binding.btnMode5
+        )
+        buttons.forEachIndexed { index, btn ->
+            val isSelected = (index + 1) == mode
+            btn.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                if (isSelected) Color.parseColor("#4F46E5") else Color.parseColor("#FFFFFF")
+            )
+            btn.setTextColor(
+                if (isSelected) Color.WHITE else Color.parseColor("#1E293B")
+            )
+        }
         refreshPreview()
     }
 
