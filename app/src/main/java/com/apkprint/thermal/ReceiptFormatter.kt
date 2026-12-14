@@ -260,7 +260,7 @@ object ReceiptFormatter {
                 sb.appendLine("JML KWH   : $kwh")
                 sb.appendLine("-".repeat(LINE_WIDTH))
                 sb.appendLine(centerText("STROOM / TOKEN"))
-                token.lines().forEach { sb.appendLine(centerText(it)) }
+                token.lines().forEach { sb.appendLine(it.trim()) }
                 sb.appendLine("-".repeat(LINE_WIDTH))
                 sb.appendLine(formatTwoColumns("NOMINAL", formatRupiah(nominal)))
                 sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
@@ -278,7 +278,7 @@ object ReceiptFormatter {
                 sb.appendLine("TRF/DY : $tarif")
                 sb.appendLine("KWH    : $kwh")
                 sb.appendLine("-".repeat(LINE_WIDTH))
-                token.lines().forEach { sb.appendLine(centerText(it)) }
+                token.lines().forEach { sb.appendLine(it.trim()) }
                 sb.appendLine("-".repeat(LINE_WIDTH))
                 sb.appendLine(formatTwoColumns("NOMINAL", formatRupiah(nominal)))
                 sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
@@ -301,7 +301,7 @@ object ReceiptFormatter {
                 sb.appendLine(formatTwoColumns("JML KWH", kwh))
                 sb.appendLine("-".repeat(LINE_WIDTH))
                 sb.appendLine(centerText("STROOM / TOKEN"))
-                token.lines().forEach { sb.appendLine(centerText(it)) }
+                token.lines().forEach { sb.appendLine(it.trim()) }
                 sb.appendLine("-".repeat(LINE_WIDTH))
                 sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
                 sb.appendLine("=".repeat(LINE_WIDTH))
@@ -312,7 +312,7 @@ object ReceiptFormatter {
                 sb.appendLine("-".repeat(LINE_WIDTH))
                 sb.appendLine(centerText("TOKEN LISTRIK PRABAYAR"))
                 sb.appendLine("-".repeat(LINE_WIDTH))
-                token.lines().forEach { sb.appendLine(centerText(it)) }
+                token.lines().forEach { sb.appendLine(it.trim()) }
                 sb.appendLine(centerText("MASUKKAN 20 ANGKA DI METERAN"))
                 sb.appendLine("-".repeat(LINE_WIDTH))
                 sb.appendLine("NO METER : $noMeter")
@@ -326,7 +326,7 @@ object ReceiptFormatter {
                 sb.appendLine(centerText("TOKEN PLN"))
                 sb.appendLine(centerText(noMeter))
                 sb.appendLine(centerText(nama))
-                token.lines().forEach { sb.appendLine(centerText(it)) }
+                token.lines().forEach { sb.appendLine(it.trim()) }
                 sb.appendLine(centerText(formatRupiah(total)))
                 sb.appendLine(centerText("REF $ref"))
             }

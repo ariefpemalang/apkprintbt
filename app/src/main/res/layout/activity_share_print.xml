@@ -124,8 +124,9 @@
 
             <EditText
                 android:id="@+id/etAiText"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
                 android:layout_marginTop="6dp"
                 android:background="@android:color/transparent"
                 android:gravity="top|start"
