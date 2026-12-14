@@ -121,18 +121,24 @@ object EscPosPrinter {
         val companyPhone = PrinterPrefs.getCompanyPhone(context)
 
         if (logo != null) {
-            val maxLogoW = 240
+            val maxLogoW = 144
             val scaledLogo = if (logo.width > maxLogoW) {
                 val h = (logo.height.toFloat() * maxLogoW / logo.width).toInt().coerceAtLeast(1)
                 Bitmap.createScaledBitmap(logo, maxLogoW, h, true)
             } else {
                 logo
             }
-            out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
-            printBitmapRaster(out, scaledLogo)
+            val centeredBitmap = Bitmap.createBitmap(WIDTH_58MM_PX, scaledLogo.height, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(centeredBitmap)
+            canvas.drawColor(Color.WHITE)
+            val left = (WIDTH_58MM_PX - scaledLogo.width) / 2f
+            canvas.drawBitmap(scaledLogo, left, 0f, null)
+
+            printBitmapRaster(out, centeredBitmap)
             out.write(byteArrayOf(0x0A)) // Newline after raster image
             out.flush()
             Thread.sleep(200)
+            centeredBitmap.recycle()
             if (scaledLogo !== logo) scaledLogo.recycle()
             logo.recycle()
         }
