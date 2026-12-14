@@ -67,6 +67,23 @@ object ReceiptFormatter {
         val phone = PrinterPrefs.getCompanyPhone(context)
         val footer = PrinterPrefs.getFooterText(context)
 
+        fun findField(vararg keys: String): String {
+            for ((k, v) in alignedLines) {
+                if (keys.any { k.contains(it, ignoreCase = true) }) {
+                    return v ?: k.substringAfter(":", "").trim().ifEmpty { "-" }
+                }
+            }
+            return "-"
+        }
+
+        val layanan = findField("LAYANAN", "JENIS TRANSAKSI", "PEMBAYARAN KE", "TUJUAN")
+        val noPel = findField("NO PELANGGAN", "NOMOR PELANGGAN", "ID PEL", "NO REK", "ID DANA")
+        val nama = findField("NAMA", "PENERIMA", "MERCHANT")
+        val periode = findField("PERIODE")
+        val ref = findField("REF", "SN", "ID TRANSAKSI", "RRN")
+        val nominal = nominalOverride ?: extractMainAmount(rawJoined) ?: 0L
+        val total = nominal + adminFee
+
         // Header preview
         if (company.isNotEmpty()) sb.appendLine(centerText(company.uppercase()))
         if (address.isNotEmpty()) sb.appendLine(centerText(address))
@@ -75,58 +92,80 @@ object ReceiptFormatter {
         when (mode) {
             1 -> { // 1. Standar
                 sb.appendLine("=".repeat(LINE_WIDTH))
-                sb.appendLine(centerText("STRUK PEMBAYARAN"))
+                sb.appendLine(centerText("STRUK PEMBAYARAN TAGIHAN"))
                 sb.appendLine("=".repeat(LINE_WIDTH))
-                appendLines(sb, alignedLines, skipEmpty = true)
+                sb.appendLine("JENIS LAYANAN  : $layanan")
+                sb.appendLine("NOMOR PELANGGAN: $noPel")
+                sb.appendLine("NAMA PELANGGAN : $nama")
+                sb.appendLine("PERIODE        : $periode")
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TAGIHAN", formatRupiah(nominal)))
+                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TOTAL", formatRupiah(total)))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine("REF: $ref")
             }
             2 -> { // 2. Detail PPOB
                 sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine(centerText("STRUK LUNAS PPOB"))
+                sb.appendLine(centerText("STRUK LUNAS"))
                 sb.appendLine("-".repeat(LINE_WIDTH))
-                appendLines(sb, alignedLines, skipEmpty = true)
+                sb.appendLine("JENIS LAYANAN  : $layanan")
+                sb.appendLine("NOMOR PELANGGAN: $noPel")
+                sb.appendLine("NAMA PELANGGAN : $nama")
+                sb.appendLine("PERIODE        : $periode")
+                sb.appendLine("NOMINAL        : $nominal")
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TAGIHAN", formatRupiah(nominal)))
+                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TOTAL", formatRupiah(total)))
+                sb.appendLine("SN: $ref")
             }
             3 -> { // 3. Rincian Lengkap
                 sb.appendLine("=".repeat(LINE_WIDTH))
-                sb.appendLine(centerText("RINCIAN TRANSAKSI LENGKAP"))
+                sb.appendLine(centerText("STRUK PEMBAYARAN TAGIHAN"))
                 sb.appendLine("=".repeat(LINE_WIDTH))
-                appendLines(sb, alignedLines, skipEmpty = false)
+                sb.appendLine("NO REF         : $ref")
                 sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine(centerText("SIMPAN STRUK SEBAGAI BUKTI"))
+                sb.appendLine("LAYANAN        : $layanan")
+                sb.appendLine("NO PELANGGAN   : $noPel")
+                sb.appendLine("NAMA           : $nama")
+                sb.appendLine("NOMINAL        : $nominal")
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine("RINCIAN BIAYA")
+                sb.appendLine(formatTwoColumns("TAGIHAN", formatRupiah(nominal)))
+                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TOTAL BAYAR", formatRupiah(total)))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("SIMPAN STRUK INI SEBAGAI BUKTI"))
+                sb.appendLine(centerText("PEMBAYARAN"))
             }
             4 -> { // 4. Ringkas
                 sb.appendLine("-".repeat(LINE_WIDTH))
-                sb.appendLine(centerText("TAGIHAN RINGKAS"))
+                sb.appendLine(centerText("TAGIHAN"))
                 sb.appendLine("-".repeat(LINE_WIDTH))
-                appendLines(sb, alignedLines.take(8), skipEmpty = true)
+                sb.appendLine("NO PELANGGAN: $noPel")
+                sb.appendLine("NAMA        : $nama")
+                sb.appendLine("LAYANAN     : $layanan")
+                sb.appendLine("NOMINAL     : $nominal")
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
+                sb.appendLine(formatTwoColumns("TOTAL", formatRupiah(total)))
+                sb.appendLine("REF: $ref")
             }
             else -> { // 5. Minimalis
-                sb.appendLine("-".repeat(LINE_WIDTH))
-                val important = alignedLines.filter { (k, v) ->
-                    v != null || k.contains("Rp", ignoreCase = true) || k.contains("Berhasil", ignoreCase = true)
-                }
-                appendLines(sb, important.ifEmpty { alignedLines.take(6) }, skipEmpty = true)
+                sb.appendLine(centerText("TAGIHAN"))
+                sb.appendLine(centerText(layanan))
+                sb.appendLine(centerText(nama))
+                sb.appendLine(centerText(noPel))
+                sb.appendLine(centerText(formatRupiah(total)))
+                sb.appendLine(centerText("REF $ref"))
             }
         }
 
-        // Nominal, Admin, Total
-        val nominal = nominalOverride ?: extractMainAmount(
-            alignedLines.joinToString("\n") { (k, v) -> if (v != null) "$k $v" else k }
-        )
-        if (nominal != null || adminFee > 0L) {
-            sb.appendLine("-".repeat(LINE_WIDTH))
-            if (nominal != null) {
-                sb.appendLine(formatTwoColumns("NOMINAL", formatRupiah(nominal)))
-            }
-            if (adminFee > 0L) {
-                sb.appendLine(formatTwoColumns("BIAYA ADMIN", formatRupiah(adminFee)))
-            }
-            if (nominal != null) {
-                sb.appendLine("=".repeat(LINE_WIDTH))
-                sb.appendLine(formatTwoColumns("TOTAL BAYAR", formatRupiah(nominal + adminFee)))
-            }
-        }
-
-        sb.appendLine("-".repeat(LINE_WIDTH))
+        sb.appendLine()
         sb.appendLine(centerText("** TRANSAKSI BERHASIL **"))
         if (footer.isNotEmpty()) sb.appendLine(centerText(footer))
 
