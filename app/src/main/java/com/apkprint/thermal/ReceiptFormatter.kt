@@ -56,6 +56,11 @@ object ReceiptFormatter {
         adminFee: Long,
         context: Context
     ): String {
+        val rawJoined = alignedLines.joinToString("\n") { (k, v) -> if (v != null) "$k $v" else k }
+        if (isTokenPln(rawJoined)) {
+            return formatTokenPlnByMode(mode, alignedLines, rawJoined, nominalOverride, adminFee, context)
+        }
+
         val sb = StringBuilder()
         val company = PrinterPrefs.getCompanyName(context)
         val address = PrinterPrefs.getCompanyAddress(context)
@@ -125,6 +130,144 @@ object ReceiptFormatter {
         sb.appendLine(centerText("** TRANSAKSI BERHASIL **"))
         if (footer.isNotEmpty()) sb.appendLine(centerText(footer))
 
+        return sb.toString().trim()
+    }
+
+    private fun isTokenPln(text: String): Boolean {
+        val upper = text.uppercase()
+        return upper.contains("TOKEN") || upper.contains("STROOM") || upper.contains("PLN") ||
+            Regex("""\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b""").containsMatchIn(text)
+    }
+
+    private fun extractTokenNumber(text: String): String {
+        val match = Regex("""\b(\d{4})[\s-]?(\d{4})[\s-]?(\d{4})[\s-]?(\d{4})[\s-]?(\d{4})\b""").find(text)
+        return if (match != null) {
+            "${match.groupValues[1]} ${match.groupValues[2]} ${match.groupValues[3]}\n${match.groupValues[4]} ${match.groupValues[5]}"
+        } else {
+            "0000 0000 0000\n0000 0000"
+        }
+    }
+
+    private fun formatTokenPlnByMode(
+        mode: Int,
+        alignedLines: List<Pair<String, String?>>,
+        rawJoined: String,
+        nominalOverride: Long?,
+        adminFee: Long,
+        context: Context
+    ): String {
+        val sb = StringBuilder()
+        val company = PrinterPrefs.getCompanyName(context)
+        val footer = PrinterPrefs.getFooterText(context)
+        val token = extractTokenNumber(rawJoined)
+        val nominal = nominalOverride ?: extractMainAmount(rawJoined) ?: 0L
+        val total = nominal + adminFee
+
+        fun findField(vararg keys: String): String {
+            for ((k, v) in alignedLines) {
+                if (keys.any { k.contains(it, ignoreCase = true) }) {
+                    return v ?: k.substringAfter(":", "").trim().ifEmpty { "-" }
+                }
+            }
+            return "-"
+        }
+
+        val idPel = findField("ID PEL", "IDPEL")
+        val noMeter = findField("NO METER", "METER")
+        val nama = findField("NAMA")
+        val tarif = findField("TARIF", "DAYA", "TRF")
+        val kwh = findField("KWH")
+        val ref = findField("REF", "SN")
+
+        if (company.isNotEmpty()) sb.appendLine(centerText(company.uppercase()))
+
+        when (mode) {
+            1 -> { // 1. Standar
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("STRUK PEMBELIAN TOKEN LISTRIK"))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine("ID PEL    : $idPel")
+                sb.appendLine("NO METER  : $noMeter")
+                sb.appendLine("NAMA      : $nama")
+                sb.appendLine("TARIF/DAYA: $tarif")
+                sb.appendLine("JML KWH   : $kwh")
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("STROOM / TOKEN"))
+                token.lines().forEach { sb.appendLine(centerText(it)) }
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("NOMINAL", formatRupiah(nominal)))
+                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TOTAL", formatRupiah(total)))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine("REF: $ref")
+            }
+            2 -> { // 2. Struk PPOB
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("PEMBELIAN TOKEN PLN"))
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine("METER  : $noMeter")
+                sb.appendLine("NAMA   : $nama")
+                sb.appendLine("TRF/DY : $tarif")
+                sb.appendLine("KWH    : $kwh")
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                token.lines().forEach { sb.appendLine(centerText(it)) }
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("NOMINAL", formatRupiah(nominal)))
+                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TOTAL", formatRupiah(total)))
+                sb.appendLine("SN: $ref")
+            }
+            3 -> { // 3. Rincian Lengkap
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("STRUK PEMBELIAN LISTRIK PRABAYAR"))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine("NO METER  : $noMeter")
+                sb.appendLine("IDPEL     : $idPel")
+                sb.appendLine("NAMA      : $nama")
+                sb.appendLine("TARIF/DAYA: $tarif")
+                sb.appendLine("NO REF    : $ref")
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine("RINCIAN PEMBELIAN")
+                sb.appendLine(formatTwoColumns("NOMINAL", formatRupiah(nominal)))
+                sb.appendLine(formatTwoColumns("JML KWH", kwh))
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("STROOM / TOKEN"))
+                token.lines().forEach { sb.appendLine(centerText(it)) }
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("ADMIN", formatRupiah(adminFee)))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TOTAL BAYAR", formatRupiah(total)))
+                sb.appendLine("=".repeat(LINE_WIDTH))
+            }
+            4 -> { // 4. Token Besar
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(centerText("TOKEN LISTRIK PRABAYAR"))
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                token.lines().forEach { sb.appendLine(centerText(it)) }
+                sb.appendLine(centerText("MASUKKAN 20 ANGKA DI METERAN"))
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine("NO METER : $noMeter")
+                sb.appendLine("NAMA     : $nama")
+                sb.appendLine("KWH      : $kwh")
+                sb.appendLine("-".repeat(LINE_WIDTH))
+                sb.appendLine(formatTwoColumns("TOTAL", formatRupiah(total)))
+                sb.appendLine("REF: $ref")
+            }
+            else -> { // 5. Minimalis
+                sb.appendLine(centerText("TOKEN PLN"))
+                sb.appendLine(centerText(noMeter))
+                sb.appendLine(centerText(nama))
+                token.lines().forEach { sb.appendLine(centerText(it)) }
+                sb.appendLine(centerText(formatRupiah(total)))
+                sb.appendLine(centerText("REF $ref"))
+            }
+        }
+
+        sb.appendLine()
+        sb.appendLine(centerText("** TRANSAKSI BERHASIL **"))
+        if (footer.isNotEmpty()) sb.appendLine(centerText(footer))
         return sb.toString().trim()
     }
 
