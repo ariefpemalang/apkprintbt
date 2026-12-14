@@ -34,6 +34,7 @@ class ReceiptSettingsActivity : AppCompatActivity() {
 
         binding.etCompanyName.setText(PrinterPrefs.getCompanyName(this))
         binding.etCompanyAddress.setText(PrinterPrefs.getCompanyAddress(this))
+        binding.etCompanyPhone.setText(PrinterPrefs.getCompanyPhone(this))
         binding.etFooterText.setText(PrinterPrefs.getFooterText(this))
         binding.ivLogoPreview.setImageBitmap(PrinterPrefs.loadLogo(this))
 
@@ -52,6 +53,7 @@ class ReceiptSettingsActivity : AppCompatActivity() {
                 this,
                 binding.etCompanyName.text.toString(),
                 binding.etCompanyAddress.text.toString(),
+                binding.etCompanyPhone.text.toString(),
                 binding.etFooterText.text.toString()
             )
             Toast.makeText(this, "Pengaturan struk disimpan!", Toast.LENGTH_SHORT).show()

@@ -80,9 +80,23 @@
             android:id="@+id/etCompanyAddress"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Contoh: Jl. Merdeka No. 10, Pemalang"
+            android:hint="Contoh: Jl. Perwira no.8 Petarukan"
             android:inputType="textMultiLine"
             android:minLines="2" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="No HP / WhatsApp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etCompanyPhone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Contoh: 082322872201 / 087733300186"
+            android:inputType="text" />
 
         <TextView
             android:layout_width="match_parent"

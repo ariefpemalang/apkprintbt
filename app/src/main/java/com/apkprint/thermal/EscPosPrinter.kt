@@ -106,6 +106,7 @@ object EscPosPrinter {
         val logo = PrinterPrefs.loadLogo(context)
         val companyName = PrinterPrefs.getCompanyName(context)
         val companyAddress = PrinterPrefs.getCompanyAddress(context)
+        val companyPhone = PrinterPrefs.getCompanyPhone(context)
 
         if (logo != null) {
             val maxLogoW = 240
@@ -123,9 +124,11 @@ object EscPosPrinter {
 
         if (companyName.isNotEmpty()) {
             out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
+            out.write(byteArrayOf(0x1D, 0x21, 0x11)) // Double width + double height
             out.write(byteArrayOf(0x1B, 0x45, 0x01)) // Bold on
             out.write("$companyName\n".toByteArray(Charsets.UTF_8))
             out.write(byteArrayOf(0x1B, 0x45, 0x00)) // Bold off
+            out.write(byteArrayOf(0x1D, 0x21, 0x00)) // Normal size
         }
 
         if (companyAddress.isNotEmpty()) {
@@ -133,7 +136,12 @@ object EscPosPrinter {
             out.write("$companyAddress\n".toByteArray(Charsets.UTF_8))
         }
 
-        if (logo != null || companyName.isNotEmpty() || companyAddress.isNotEmpty()) {
+        if (companyPhone.isNotEmpty()) {
+            out.write(byteArrayOf(0x1B, 0x61, 0x01)) // Center
+            out.write("HP: $companyPhone\n".toByteArray(Charsets.UTF_8))
+        }
+
+        if (logo != null || companyName.isNotEmpty() || companyAddress.isNotEmpty() || companyPhone.isNotEmpty()) {
             out.write("--------------------------------\n".toByteArray(Charsets.UTF_8))
         }
     }
