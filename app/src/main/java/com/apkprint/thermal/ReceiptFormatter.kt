@@ -70,17 +70,36 @@ object ReceiptFormatter {
         fun findField(vararg keys: String): String {
             for ((k, v) in alignedLines) {
                 if (keys.any { k.contains(it, ignoreCase = true) }) {
-                    return v ?: k.substringAfter(":", "").trim().ifEmpty { "-" }
+                    if (!v.isNullOrBlank()) return v
+                    val afterColon = k.substringAfter(":", "").trim()
+                    if (afterColon.isNotEmpty() && !keys.any { afterColon.equals(it, ignoreCase = true) }) {
+                        return afterColon
+                    }
+                }
+            }
+            val rawLines = rawJoined.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            for (i in rawLines.indices) {
+                val line = rawLines[i]
+                for (key in keys) {
+                    val regex = Regex("""^.*?\b${Regex.escape(key)}\b\s*[:\-]?\s*(.+)$""", RegexOption.IGNORE_CASE)
+                    val m = regex.find(line)
+                    if (m != null) {
+                        val valPart = m.groupValues[1].trim()
+                        if (valPart.isNotEmpty()) return valPart
+                    }
+                    if (line.equals(key, ignoreCase = true) && i + 1 < rawLines.size) {
+                        return rawLines[i + 1]
+                    }
                 }
             }
             return "-"
         }
 
-        val layanan = findField("LAYANAN", "JENIS TRANSAKSI", "PEMBAYARAN KE", "TUJUAN")
-        val noPel = findField("NO PELANGGAN", "NOMOR PELANGGAN", "ID PEL", "NO REK", "ID DANA")
-        val nama = findField("NAMA", "PENERIMA", "MERCHANT")
-        val periode = findField("PERIODE")
-        val ref = findField("REF", "SN", "ID TRANSAKSI", "RRN")
+        val layanan = findField("JENIS LAYANAN", "LAYANAN", "JENIS TRANSAKSI", "PEMBAYARAN KE", "PRODUK", "TUJUAN", "MERCHANT")
+        val noPel = findField("NOMER PELANGGAN", "NOMOR PELANGGAN", "NO PELANGGAN", "ID PEL", "IDPEL", "NO REK", "ID DANA", "NO HP")
+        val nama = findField("NAMA PELANGGAN", "NAMA", "PENERIMA", "ATAS NAMA")
+        val periode = findField("PERIODE", "BULAN", "BLN/THN")
+        val ref = findField("NO REFF", "NO REF", "REF", "SN", "REFERENSI", "ID TRANSAKSI", "RRN")
         val nominal = nominalOverride ?: extractMainAmount(rawJoined) ?: 0L
         val total = nominal + adminFee
 
@@ -205,18 +224,37 @@ object ReceiptFormatter {
         fun findField(vararg keys: String): String {
             for ((k, v) in alignedLines) {
                 if (keys.any { k.contains(it, ignoreCase = true) }) {
-                    return v ?: k.substringAfter(":", "").trim().ifEmpty { "-" }
+                    if (!v.isNullOrBlank()) return v
+                    val afterColon = k.substringAfter(":", "").trim()
+                    if (afterColon.isNotEmpty() && !keys.any { afterColon.equals(it, ignoreCase = true) }) {
+                        return afterColon
+                    }
+                }
+            }
+            val rawLines = rawJoined.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            for (i in rawLines.indices) {
+                val line = rawLines[i]
+                for (key in keys) {
+                    val regex = Regex("""^.*?\b${Regex.escape(key)}\b\s*[:\-]?\s*(.+)$""", RegexOption.IGNORE_CASE)
+                    val m = regex.find(line)
+                    if (m != null) {
+                        val valPart = m.groupValues[1].trim()
+                        if (valPart.isNotEmpty()) return valPart
+                    }
+                    if (line.equals(key, ignoreCase = true) && i + 1 < rawLines.size) {
+                        return rawLines[i + 1]
+                    }
                 }
             }
             return "-"
         }
 
-        val idPel = findField("ID PEL", "IDPEL")
-        val noMeter = findField("NO METER", "METER")
-        val nama = findField("NAMA")
-        val tarif = findField("TARIF", "DAYA", "TRF")
-        val kwh = findField("KWH")
-        val ref = findField("REF", "SN")
+        val idPel = findField("IDPEL", "ID PEL", "ID PELANGGAN", "NO PELANGGAN")
+        val noMeter = findField("NO METER", "NO. METER", "NOMOR METER", "METER")
+        val nama = findField("NAMA PELANGGAN", "NAMA", "ATAS NAMA")
+        val tarif = findField("TARIF / DAYA", "TARIF/DAYA", "TRF/DY", "TARIF", "DAYA")
+        val kwh = findField("JML KWH", "JML. KWH", "JUMLAH KWH", "KWH")
+        val ref = findField("NO REFF", "NO REF", "NO. REF", "REF", "SN", "REFERENSI", "ID TRANSAKSI")
 
         if (company.isNotEmpty()) sb.appendLine(centerText(company.uppercase()))
 
