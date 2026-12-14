@@ -19,10 +19,33 @@
         android:layout_marginTop="4dp"
         android:textSize="14sp" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnScanAi"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:text="Scan AI (Teks Tajam)" />
+
+        <Button
+            android:id="@+id/btnModeImage"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Mode Gambar" />
+    </LinearLayout>
+
     <ScrollView
+        android:id="@+id/svImagePreview"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:layout_weight="1"
         android:background="#F2F2F2">
 
@@ -35,6 +58,20 @@
             android:padding="8dp"
             android:scaleType="fitCenter" />
     </ScrollView>
+
+    <EditText
+        android:id="@+id/etAiText"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:background="#FAFAFA"
+        android:gravity="top|start"
+        android:inputType="textMultiLine"
+        android:padding="12dp"
+        android:textSize="14sp"
+        android:typeface="monospace"
+        android:visibility="gone" />
 
     <Button
         android:id="@+id/btnPrintNow"

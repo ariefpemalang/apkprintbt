@@ -11,9 +11,13 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.apkprint.thermal.databinding.ActivitySharePrintBinding
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,14 +26,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Receives shared images or PDFs (e.g. from SeaBank, GoPay, ShopeePay, DANA)
- * and prints them directly to the configured 58mm Bluetooth thermal printer.
+ * Receives shared images or PDFs (e.g. from SeaBank, GoPay, ShopeePay, DANA),
+ * optionally scans them with on-device ML Kit AI for crisp thermal text printing,
+ * and prints to the configured 58mm Bluetooth thermal printer.
  */
 class SharePrintActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySharePrintBinding
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var bitmapsToPrint: List<Bitmap> = emptyList()
+    private var isAiTextMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,6 +58,16 @@ class SharePrintActivity : AppCompatActivity() {
         }
 
         loadPreview(sharedUri, intent.type)
+
+        binding.btnScanAi.setOnClickListener {
+            runAiScan()
+        }
+
+        binding.btnModeImage.setOnClickListener {
+            isAiTextMode = false
+            binding.svImagePreview.visibility = View.VISIBLE
+            binding.etAiText.visibility = View.GONE
+        }
 
         binding.btnPrintNow.setOnClickListener {
             printNow()
@@ -101,6 +117,32 @@ class SharePrintActivity : AppCompatActivity() {
         }
     }
 
+    private fun runAiScan() {
+        val firstBitmap = bitmapsToPrint.firstOrNull() ?: return
+        binding.btnScanAi.isEnabled = false
+        Toast.makeText(this, "Memindai struk dengan AI...", Toast.LENGTH_SHORT).show()
+
+        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        val image = InputImage.fromBitmap(firstBitmap, 0)
+        recognizer.process(image)
+            .addOnSuccessListener { visionText ->
+                val extracted = visionText.text.trim()
+                if (extracted.isEmpty()) {
+                    Toast.makeText(this, "Teks tidak terdeteksi, gunakan Mode Gambar", Toast.LENGTH_LONG).show()
+                } else {
+                    isAiTextMode = true
+                    binding.svImagePreview.visibility = View.GONE
+                    binding.etAiText.visibility = View.VISIBLE
+                    binding.etAiText.setText(extracted)
+                }
+                binding.btnScanAi.isEnabled = true
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Scan AI gagal: ${e.message}", Toast.LENGTH_LONG).show()
+                binding.btnScanAi.isEnabled = true
+            }
+    }
+
     private fun renderPdfFromUri(uri: Uri): List<Bitmap> {
         val result = mutableListOf<Bitmap>()
         contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
@@ -137,11 +179,16 @@ class SharePrintActivity : AppCompatActivity() {
             return
         }
 
+        val textToPrint = binding.etAiText.text.toString()
         binding.btnPrintNow.isEnabled = false
         uiScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    EscPosPrinter.printBitmaps(adapter, address, bitmapsToPrint, this@SharePrintActivity)
+                    if (isAiTextMode && textToPrint.isNotBlank()) {
+                        EscPosPrinter.printTextReceipt(adapter, address, textToPrint, this@SharePrintActivity)
+                    } else {
+                        EscPosPrinter.printBitmaps(adapter, address, bitmapsToPrint, this@SharePrintActivity)
+                    }
                 }
                 Toast.makeText(this@SharePrintActivity, "Struk berhasil dicetak!", Toast.LENGTH_SHORT).show()
                 finish()

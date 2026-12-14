@@ -61,6 +61,47 @@ object EscPosPrinter {
         }
     }
 
+    @SuppressLint("MissingPermission")
+    fun printTextReceipt(
+        adapter: BluetoothAdapter,
+        macAddress: String,
+        bodyText: String,
+        context: Context? = null
+    ) {
+        val device = adapter.getRemoteDevice(macAddress)
+        var socket: BluetoothSocket? = null
+        try {
+            socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
+            if (adapter.isDiscovering) {
+                adapter.cancelDiscovery()
+            }
+            socket.connect()
+            val out = socket.outputStream
+            out.write(byteArrayOf(0x1B, 0x40)) // Init
+
+            if (context != null) {
+                printHeader(out, context)
+            }
+
+            out.write(byteArrayOf(0x1B, 0x61, 0x00)) // Left align
+            out.write(bodyText.toByteArray(Charsets.UTF_8))
+            out.write("\n".toByteArray(Charsets.UTF_8))
+
+            if (context != null) {
+                printFooter(out, context)
+            }
+
+            out.write(byteArrayOf(0x1B, 0x64, 0x04)) // Feed 4 lines
+            out.flush()
+            Thread.sleep(300)
+        } finally {
+            try {
+                socket?.close()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     private fun printHeader(out: OutputStream, context: Context) {
         val logo = PrinterPrefs.loadLogo(context)
         val companyName = PrinterPrefs.getCompanyName(context)
