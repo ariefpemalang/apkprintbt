@@ -8,11 +8,18 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
+import android.text.Layout
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.AlignmentSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.apkprint.thermal.databinding.ActivitySharePrintBinding
@@ -126,7 +133,20 @@ class SharePrintActivity : AppCompatActivity() {
             adminFee,
             this
         )
-        binding.etAiText.setText(formatted)
+        binding.etAiText.setText(applyTokenSpans(formatted))
+    }
+
+    private fun applyTokenSpans(text: String): SpannableStringBuilder {
+        val ssb = SpannableStringBuilder(text)
+        val tokenLineRegex = Regex("""^\s*\d{4}(\s+\d{4}){1,2}\s*$""", RegexOption.MULTILINE)
+        for (match in tokenLineRegex.findAll(text)) {
+            val start = match.range.first
+            val end = match.range.last + 1
+            ssb.setSpan(RelativeSizeSpan(1.65f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            ssb.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            ssb.setSpan(AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return ssb
     }
 
     private fun getSharedUri(intent: Intent): Uri? {
