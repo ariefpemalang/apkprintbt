@@ -73,11 +73,19 @@
         android:typeface="monospace"
         android:visibility="gone" />
 
+    <EditText
+        android:id="@+id/etAdminFee"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="Biaya Admin (opsional, contoh: 2500)"
+        android:inputType="number" />
+
     <Button
         android:id="@+id/btnPrintNow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:text="Cetak Sekarang ke Printer Thermal" />
 
 </LinearLayout>

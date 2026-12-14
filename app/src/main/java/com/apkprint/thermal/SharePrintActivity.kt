@@ -126,14 +126,14 @@ class SharePrintActivity : AppCompatActivity() {
         val image = InputImage.fromBitmap(firstBitmap, 0)
         recognizer.process(image)
             .addOnSuccessListener { visionText ->
-                val extracted = visionText.text.trim()
-                if (extracted.isEmpty()) {
+                val formatted = ReceiptFormatter.formatVisionText(visionText)
+                if (formatted.isEmpty()) {
                     Toast.makeText(this, "Teks tidak terdeteksi, gunakan Mode Gambar", Toast.LENGTH_LONG).show()
                 } else {
                     isAiTextMode = true
                     binding.svImagePreview.visibility = View.GONE
                     binding.etAiText.visibility = View.VISIBLE
-                    binding.etAiText.setText(extracted)
+                    binding.etAiText.setText(formatted)
                 }
                 binding.btnScanAi.isEnabled = true
             }
@@ -179,7 +179,9 @@ class SharePrintActivity : AppCompatActivity() {
             return
         }
 
-        val textToPrint = binding.etAiText.text.toString()
+        val adminFee = binding.etAdminFee.text.toString().trim().toLongOrNull() ?: 0L
+        val rawText = binding.etAiText.text.toString()
+        val textToPrint = ReceiptFormatter.appendAdminFee(rawText, adminFee)
         binding.btnPrintNow.isEnabled = false
         uiScope.launch {
             try {
