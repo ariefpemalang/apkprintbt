@@ -104,6 +104,18 @@ object ReceiptFormatter {
             val gopayNama = Regex("""Ditransfer\s+ke\s+(.+)""", RegexOption.IGNORE_CASE).find(rawJoined)
             if (gopayNama != null) nama = gopayNama.groupValues[1].trim()
         }
+        val bankColonMatches = Regex("""\b(BANK\s+[A-Za-z0-9]+|BCA|BRI|BNI|MANDIRI|BSI|CIMB|PERMATA|DANAMON|JAGO|SEABANK)\s*:\s*(\d{8,20})\b""", RegexOption.IGNORE_CASE).findAll(rawJoined).toList()
+        if (bankColonMatches.isNotEmpty()) {
+            val lastBank = bankColonMatches.last()
+            layanan = lastBank.groupValues[1].trim()
+            noPel = lastBank.groupValues[2].trim()
+        }
+        if (nama == "-") {
+            val keLine = alignedLines.firstOrNull { it.first.equals("Ke", ignoreCase = true) }
+            if (keLine?.second != null) {
+                nama = keLine.second!!.removeSuffix(">").trim()
+            }
+        }
         val bankAcctMatch = Regex("""(?:Tabungan\s+by|Ke\s+Bank)\s+([A-Za-z0-9\s]+?)\s+(\d{8,20})""", RegexOption.IGNORE_CASE).find(rawJoined)
         if (bankAcctMatch != null) {
             if (layanan == "-") layanan = bankAcctMatch.groupValues[1].trim()
