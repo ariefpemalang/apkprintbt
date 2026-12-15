@@ -182,11 +182,17 @@ class MainActivity : AppCompatActivity() {
 
         pairedDevices = adapter.bondedDevices?.toList().orEmpty()
         val labels = pairedDevices.map { "${it.name ?: "Unknown"}\n${it.address}" }
-        binding.lvDevices.adapter = ArrayAdapter(
+        binding.lvDevices.adapter = object : ArrayAdapter<String>(
             this,
             android.R.layout.simple_list_item_1,
             labels
-        )
+        ) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val view = super.getView(position, convertView, parent) as android.widget.TextView
+                view.setTextColor(android.graphics.Color.parseColor("#0F172A"))
+                return view
+            }
+        }
     }
 
     private fun runTestPrint() {

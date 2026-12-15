@@ -135,7 +135,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="📄 Cetak Tagihan"
+                            android:text="📄 Cetak Transaksi"
                             android:textColor="#1E293B"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -144,8 +144,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Upload struk tagihan"
-                            android:textColor="#64748B"
+                            android:text="Upload struk transaksi"
+                            android:textColor="#475569"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -156,7 +156,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="Aktifkan Layanan Cetak Android" />
+                    android:text="Aktifkan Layanan Cetak Android"
+                    android:textColor="#1E293B" />
 
             </LinearLayout>
         </ScrollView>
@@ -300,6 +301,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:text="Nama Usaha / Toko"
+                    android:textColor="#1E293B"
                     android:textStyle="bold" />
 
                 <EditText
@@ -307,13 +309,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="AR Cellular"
-                    android:inputType="textCapWords" />
+                    android:inputType="textCapWords"
+                    android:textColor="#0F172A"
+                    android:textColorHint="#64748B" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="Alamat / Jalan"
+                    android:textColor="#1E293B"
                     android:textStyle="bold" />
 
                 <EditText
@@ -321,13 +326,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Jl. Perwira no.8 Petarukan"
-                    android:inputType="textMultiLine" />
+                    android:inputType="textMultiLine"
+                    android:textColor="#0F172A"
+                    android:textColorHint="#64748B" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="No HP / WhatsApp"
+                    android:textColor="#1E293B"
                     android:textStyle="bold" />
 
                 <EditText
@@ -335,13 +343,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="082322872201 / 087733300186"
-                    android:inputType="text" />
+                    android:inputType="text"
+                    android:textColor="#0F172A"
+                    android:textColorHint="#64748B" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="Pesan Footer"
+                    android:textColor="#1E293B"
                     android:textStyle="bold" />
 
                 <EditText
@@ -349,7 +360,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Terimakasih Telah Bertransaksi di Toko Kami"
-                    android:inputType="textMultiLine" />
+                    android:inputType="textMultiLine"
+                    android:textColor="#0F172A"
+                    android:textColorHint="#64748B" />
 
                 <Button
                     android:id="@+id/btnSaveSettings"
